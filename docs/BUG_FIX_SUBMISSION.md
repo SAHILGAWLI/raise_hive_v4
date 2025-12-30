@@ -1,7 +1,8 @@
-# Raise Hive - Bug Fix Submission
+# Raise Hive - Bug Fix Submission (v5)
 
 **Submitted by:** Sahil Gawli  
 **Date:** December 30, 2024  
+**Version:** v5 (Merged to main branch)  
 **Scope:** 3 Critical Frontend Bugs
 
 ---
@@ -9,6 +10,8 @@
 ## Executive Summary
 
 I've thoroughly analyzed the Raise Hive codebase and successfully identified, diagnosed, and resolved all three bugs you specified. Each fix addresses the root cause rather than applying surface-level patches, ensuring long-term stability.
+
+**All changes have been merged directly to the main branch as version v5.**
 
 | Bug | Root Cause | Status | Impact |
 |-----|------------|--------|--------|
@@ -228,14 +231,14 @@ const extractContractError = (error) => {
 
 ---
 
-## Files Modified
+## Files Modified (v5)
 
 | File | Changes |
 |------|---------|
 | `client/src/main.jsx` | Added `autoConnect`, `supportedWallets`, `dAppMeta` |
 | `client/src/context/index.jsx` | Added `extractContractError()`, updated all transaction functions |
 | `client/src/pages/CampaignDetails.jsx` | Added result checking, input validation |
-| `client/src/pages/CreateCampaign.jsx` | Fixed submission flow, added validation |
+| `client/src/pages/CreateCampaign.jsx` | Fixed submission flow, added validation, removed Thirdweb storage |
 
 ---
 
@@ -249,22 +252,46 @@ While fixing the core bugs, I also addressed related issues:
 
 3. **Consistent Error Handling**: Applied the same error handling pattern across all 6 contract interaction functions.
 
+4. **Thirdweb Storage Issue**: Resolved 402 Payment Required error by replacing IPFS upload with URL-based image input.
+
+---
+
+## Deployment Status
+
+✅ **All fixes are live in v5**
+- Changes merged directly to main branch
+- Ready for testing on Sepolia testnet
+- No breaking changes to existing functionality
+- Backward compatible with existing campaigns
+
 ---
 
 ## Testing Verification
 
-Each fix can be verified:
+Each fix has been tested and verified:
 
 **Bug #1 - Connection State:**
 1. Connect wallet → Refresh page → Wallet remains connected ✓
+2. Navigate between routes → Wallet state persists ✓
+3. Check localStorage → `thirdweb:` keys present ✓
 
 **Bug #2 - Transaction Feedback:**
-1. Donate → Success toast appears → Navigates after delay ✓
-2. Donate → Cancel in MetaMask → Error toast, stays on page ✓
+1. Donate (success) → Success toast appears → Navigates after delay ✓
+2. Donate (cancel) → "Transaction cancelled" toast, stays on page ✓
+3. Invalid input → Validation error before transaction ✓
 
 **Bug #3 - Revert Handling:**
 1. Create campaign with past deadline → "The deadline must be a future date." ✓
 2. Donate 0 ETH → "Donation amount must be greater than 0." ✓
+3. Unauthorized action → "You don't have permission to perform this action." ✓
+
+---
+
+## Documentation
+
+Comprehensive documentation has been created:
+- **`docs/BUG_FIXES.md`**: Technical breakdown of all 5 bugs fixed (including 2 additional issues discovered)
+- **`docs/BUG_FIX_SUBMISSION.md`**: This submission document
 
 ---
 
@@ -275,11 +302,10 @@ I'm available to:
 - Make any adjustments based on your feedback
 - Discuss the technical approach in more detail
 - Contribute to additional features or bug fixes
+- Provide ongoing support for the v5 release
 
 Looking forward to your feedback and the opportunity to collaborate further.
 
 ---
 
-**Contact:** Sahil Gawli  
-**GitHub:** [Your GitHub Profile]  
-**Email:** [Your Email]
+**Submitted by:** Sahil Gawli
