@@ -6,11 +6,8 @@ import "react-toastify/dist/ReactToastify.css";
 import { useStateContext } from "../context";
 import { money } from "../assets";
 import { CustomButton, FormField, Loader } from "../components";
-import { checkIfImage } from "../utils";
 import { Button } from "@nextui-org/react";
-import { MediaRenderer, useStorageUpload } from "@thirdweb-dev/react";
-import { useCallback } from "react";
-import { useDropzone } from "react-dropzone";
+
 const CreateCampaign = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
@@ -27,26 +24,7 @@ const CreateCampaign = () => {
     faqs: [],
     packages: [],
   });
-  const [file, setFile] = useState([]);
-  const [uris, setUris] = useState([]);
-
-  const { mutateAsync: upload } = useStorageUpload();
-  const onDrop = useCallback(
-    async (acceptedFiles) => {
-      try {
-        const _uris = await upload({
-          data: acceptedFiles,
-          options: { uploadWithGatewayUrl: true },
-        });
-        setUris(_uris);
-        toast.success("File uploaded successfully");
-      } catch (error) {
-        toast.error("Failed to upload file");
-      }
-    },
-    [upload]
-  );
-  const { getRootProps, getInputProps } = useDropzone({ onDrop });
+  const [imageUrl, setImageUrl] = useState("");
 
   const handleFAQChange = (index, fieldName, value) => {
     const updatedFAQs = [...form.faqs];
@@ -86,24 +64,48 @@ const CreateCampaign = () => {
     setForm({ ...form, packages: updatedPackage });
   };
 
+  const handleAddImage = () => {
+    if (imageUrl.trim()) {
+      setForm({ ...form, image: [...form.image, imageUrl.trim()] });
+      setImageUrl("");
+      toast.success("Image URL added!");
+    }
+  };
+
+  const handleRemoveImage = (index) => {
+    const updatedImages = [...form.image];
+    updatedImages.splice(index, 1);
+    setForm({ ...form, image: updatedImages });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!file) {
-      alert("Please select an image file");
+    
+    // Validate required fields
+    if (!form.title || !form.description || !form.target || !form.deadline) {
+      toast.error("Please fill in all required fields.");
       return;
     }
+    
+    if (form.image.length === 0) {
+      toast.error("Please add at least one image URL.");
+      return;
+    }
+    
     setIsLoading(true);
     try {
-      setForm({ ...form, image: uris });
-      await createCampaign({
+      const result = await createCampaign({
         ...form,
         target: ethers.utils.parseUnits(form.target, 18),
-        image: uris,
       });
-      navigate("/");
+      
+      if (result?.success) {
+        setTimeout(() => navigate("/"), 1500);
+      }
+      // On failure, stay on page so user can retry
     } catch (error) {
-      console.error("Error uploading image:", error);
-      alert("Error uploading image. Please try again.");
+      console.error("Error creating campaign:", error);
+      toast.error("Error creating campaign. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -174,18 +176,6 @@ const CreateCampaign = () => {
         <h1 className="font-epilogue font-bold sm:text-[25px] text-[18px] leading-[38px] text-white">
           Start a Campaign
         </h1>
-      </div>
-      <div className="flex flex-row p-2 m-2 ">
-        {uris.map((uri) => {
-          return <MediaRenderer key={uri} src={uri} />;
-        })}
-      </div>
-
-      <div className="m-2 text-bold font-epilogue dark:text-white text-black flex items-center bg-[#8c6dfd] justify-center border-dotted border-white p-3 rounded-md">
-        <div {...getRootProps()}>
-          <input {...getInputProps()} />
-          <button className="text-white ">Drop files</button>
-        </div>
       </div>
 
       <form
@@ -276,15 +266,54 @@ const CreateCampaign = () => {
           />
         </div>
 
-        {/* <FormField
-          labelName="Campaign image *"
-          placeholder="Place image URL of your campaign"
-          inputType="file"
-          multiple={true}
-          // value={form.image}
-          handleChange={handleFileChange}
-        /> */}
-        {/* <button onClick={uploadImage}>upload</button> */}
+        {/* Image URL Input Section */}
+        <div className="flex flex-col gap-4">
+          <label className="font-epilogue font-medium text-[14px] leading-[22px] text-gray-700 dark:text-gray-300">
+            Campaign Images *
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="url"
+              placeholder="Paste image URL (e.g., https://example.com/image.jpg)"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              className="flex-1 py-[15px] sm:px-[25px] px-[15px] outline-none border-[1px] border-gray-200 dark:border-[#3a3a43] bg-transparent font-epilogue text-[14px] placeholder:text-[#4b5264] rounded-[10px] dark:text-white"
+            />
+            <Button
+              type="button"
+              onClick={handleAddImage}
+              className="bg-[#8c6dfd] text-white px-6 rounded-[10px]"
+            >
+              Add
+            </Button>
+          </div>
+          {form.image.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {form.image.map((url, index) => (
+                <div key={index} className="relative group">
+                  <img
+                    src={url}
+                    alt={`Campaign ${index + 1}`}
+                    className="w-24 h-24 object-cover rounded-lg border border-gray-200 dark:border-[#3a3a43]"
+                    onError={(e) => {
+                      e.target.src = "https://via.placeholder.com/96?text=Invalid";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(index)}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm hover:bg-red-600"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="text-[12px] text-gray-500 dark:text-gray-400">
+            Add image URLs from any hosting service (Imgur, Cloudinary, etc.)
+          </p>
+        </div>
 
         <div className="flex justify-center items-center mt-[40px]">
           <Button

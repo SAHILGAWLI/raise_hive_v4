@@ -66,9 +66,12 @@ const CampaignDetails = () => {
 
   const handleDelete = async () => {
     setIsLoading(true);
-    await deleteCampaign(state.pId);
-    navigate("/");
+    const result = await deleteCampaign(state.pId);
     setIsLoading(false);
+    
+    if (result?.success) {
+      setTimeout(() => navigate("/"), 1500);
+    }
   };
 
   const fetchDonators = async () => {
@@ -78,21 +81,32 @@ const CampaignDetails = () => {
 
   const handleWithdraw = async () => {
     setIsLoading(true);
-
-    await payOutToCampaignTeam(state.pId);
-
-    navigate("/");
+    const result = await payOutToCampaignTeam(state.pId);
     setIsLoading(false);
+
+    if (result?.success) {
+      setTimeout(() => navigate("/"), 1500);
+    }
   };
   useEffect(() => {
     if (contract) fetchDonators();
   }, [contract, address]);
 
   const handleDonate = async () => {
+    if (!amount || parseFloat(amount) <= 0) {
+      toast.error("Please enter a valid donation amount.");
+      return;
+    }
+    
     setIsLoading(true);
-    await donate(state.pId, amount);
-    navigate("/");
+    const result = await donate(state.pId, amount);
     setIsLoading(false);
+    
+    if (result?.success) {
+      // Only navigate on success, give user time to see the toast
+      setTimeout(() => navigate("/"), 1500);
+    }
+    // On failure, stay on page so user can retry
   };
 
   const compareAmounts = () => {
